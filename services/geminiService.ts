@@ -1,13 +1,27 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { ReceiptAnalysis } from "../types";
 
+// Safe API Key retrieval (prevents crash if process is undefined in browser)
+const getApiKey = () => {
+  try {
+    return process.env.API_KEY || '';
+  } catch {
+    return '';
+  }
+};
+
 // Initialize Gemini Client
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const ai = new GoogleGenAI({ apiKey: getApiKey() });
 
 export const analyzeReceiptImage = async (base64Image: string): Promise<ReceiptAnalysis> => {
   try {
-    // Remove data URL prefix if present for the API call (though the new SDK handles generic parts well, usually raw base64 or complete URI)
-    // The SDK expects base64 data.
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      console.warn("Gemini API Key not found. Skipping analysis.");
+      return {};
+    }
+
+    // Remove data URL prefix if present for the API call
     const cleanBase64 = base64Image.replace(/^data:image\/(png|jpeg|jpg|webp);base64,/, "");
     const mimeType = base64Image.match(/[^:]\w+\/[\w-+\d.]+(?=;|,)/)?.[0] || 'image/jpeg';
 
